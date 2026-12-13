@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ExternalLink, Share2 } from 'lucide-react';
-import { placeTitleKey, type Place } from '../data/places';
+import { placeDescKey, placeTitleKey, type Place } from '../data/places';
 import { shareLink } from '../lib/share';
 import './PlaceDetail.css';
 
@@ -14,20 +14,20 @@ interface Props {
 export default function PlaceDetail({ place, onBack }: Props) {
   const { t } = useTranslation();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<'copied' | 'failed' | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const title = t(placeTitleKey(place.id));
 
   useEffect(() => titleRef.current?.focus(), []);
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   async function share() {
     const result = await shareLink(`${location.origin}${location.pathname}#${place.id}`, title);
-    if (result === 'copied') setCopied(true);
+    if (result !== 'copied' && result !== 'failed') return;
+    setStatus(result);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setStatus(null), 2000);
   }
 
   return (
@@ -40,7 +40,7 @@ export default function PlaceDetail({ place, onBack }: Props) {
       <h2 className="PlaceDetail__title" ref={titleRef} tabIndex={-1}>
         {title}
       </h2>
-      <p className="PlaceDetail__desc">{t(`${place.id}_desc`)}</p>
+      <p className="PlaceDetail__desc">{t(placeDescKey(place.id))}</p>
       <div className="PlaceDetail__actions">
         {place.moreUrl && (
           <a className="Button Button--primary" href={place.moreUrl} target="_blank" rel="noopener noreferrer">
@@ -53,7 +53,8 @@ export default function PlaceDetail({ place, onBack }: Props) {
           {t('share')}
         </button>
         <p className="PlaceDetail__status" role="status">
-          {copied && t('link_copied')}
+          {status === 'copied' && t('link_copied')}
+          {status === 'failed' && t('share_failed')}
         </p>
       </div>
     </article>

@@ -32,3 +32,27 @@ test('placeLabelKey uses the alternative title for four places', () => {
   expect(placeLabelKey('bowie')).toBe('bowie_alternativeTitle');
   expect(placeLabelKey('gudlaug')).toBe('gudlaug_title');
 });
+test('every place has a photo and an image', () => {
+  for (const p of PLACES) {
+    expect(p.photo, p.id).not.toBe('');
+    expect(p.image, p.id).not.toBe('');
+  }
+});
+test('each route keeps its card image and line', () => {
+  const expected: [string, string, number | null][] = [
+    ['all', '/large/akranes_optimized.png', null],
+    ['art_one', '/large/listganga1_optimized.png', 137],
+    ['art_two', '/large/listganga2_optimized.png', 129],
+    ['art_three', '/large/listganga3_optimized.png', 79],
+    ['art_four', '/large/listganga4_optimized.png', 152],
+    ['running_one', '/large/running1_optimized.png', 184],
+    ['running_two', '/large/beachwalk3_optimized.png', 158],
+    ['running_three', '/large/hlaup_optimized.png', 349],
+    ['beach_one', '/large/beachwalk1_optimized.png', 141],
+    ['beach_two', '/large/beachwalk2_optimized.png', 23],
+    ['beach_three', '/large/beachwalk3_optimized.png', 53],
+    ['bike_one', '/large/bike1_optimized.png', 113],
+    ['bike_two', '/large/bike2_optimized.png', 542],
+  ];
+  expect(ROUTES.map((r) => [r.id, r.image, r.line?.length ?? null])).toEqual(expected);
+});
