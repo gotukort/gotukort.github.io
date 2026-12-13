@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getRoute, routeForPlace, type RouteId } from '../data/routes';
 import { readPlaceHash, writePlaceHash } from '../lib/hash';
 import Header from './Header';
+import MapView from './MapView';
 import Panel from './Panel';
 import WelcomeCard from './WelcomeCard';
 import './App.css';
@@ -10,6 +11,9 @@ interface Selection {
   routeId: RouteId;
   placeId?: string;
 }
+
+// The 380 px sidebar covers the map's left edge; keep the camera clear of it.
+const DESKTOP_PADDING = { top: 48, right: 48, bottom: 48, left: 380 + 48 };
 
 // A place in the hash opens on the first route (Staðir first) that has it; anything else opens Staðir.
 function selectionFromHash(): Selection {
@@ -56,7 +60,9 @@ export default function App() {
 
   return (
     <div className="App">
-      <div className="App__map" />
+      <div className="App__map">
+        <MapView route={route} placeId={placeId} onSelectPlace={selectPlace} padding={DESKTOP_PADDING} />
+      </div>
       <aside className="App__sidebar">
         <Header />
         <div className="App__panel">

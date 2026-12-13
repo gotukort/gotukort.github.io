@@ -1,0 +1,22 @@
+.MapView,
+.MapView__map {
+  position: absolute;
+  inset: 0;
+}
+
+.MapView__error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* Pinch zoom covers zooming on phones. With the compass off, the zoom buttons are the whole group,
+   so hide the group, or its empty box and shadow would stay. */
+@media (width < 900px) {
+  .maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in) {
+    display: none;
+  }
+}

@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  GeolocateControl,
+  MapLibreMap,
+  NavigationControl,
+  setWorkerUrl,
+  type AddLayerObject,
+  type GeoJSONSource,
+  type MapMouseEvent,
+  type Point,
+} from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { getPlace, placeLabelKey } from '../data/places';
+import type { Route } from '../data/routes';
+import { boundsOf, toLngLat } from '../lib/geo';
+import { loadRoundImage } from '../lib/roundImage';
+import './MapView.css';
+
+// MapLibre looks for its worker next to its own module, which bundling moves.
+setWorkerUrl(workerUrl);
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+const START = { center: toLngLat({ lat: 64.3152673, lng: -22.0618914 }), zoom: 13 };
+const BLUE = '#005a9c';
+const PLACE_LAYERS = ['place-dots', 'place-photos', 'place-selected'];
+const EMPTY = { type: 'FeatureCollection' as const, features: [] };
+const ROUND = { 'line-join': 'round', 'line-cap': 'round' } as const;
+const PHOTO_LAYOUT: Extract<AddLayerObject, { type: 'symbol' }>['layout'] = {
+  'icon-image': ['get', 'icon'],
+  'text-field': ['get', 'label'],
+  'text-font': ['Noto Sans Regular'],
+  'text-anchor': 'top',
+  'text-offset': [0, 1.9], // just below the 40 px photo
+  'text-optional': true,
+};
+const LABEL_PAINT = { 'text-color': '#1b2430', 'text-halo-color': '#fff', 'text-halo-width': 1.5 };
+
+interface Props {
+  route: Route;
+  placeId: string | undefined;
+  onSelectPlace: (id: string) => void;
+  padding: { top: number; right: number; bottom: number; left: number };
+}
+
+// Reduced motion needs no code here: MapLibre turns flyTo, fitBounds, and easeTo into instant moves
+// when prefers-reduced-motion matches.
+export default function MapView({ route, placeId, onSelectPlace, padding }: Props) {
+  const { t } = useTranslation();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap>(); // set once the style has loaded
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let m: MapLibreMap;
+    try {
+      // The default attribution control is already compact, and there is no logo by default.
+      m = new MapLibreMap({
+        container: containerRef.current!,
+        style: STYLE_URL,
+        ...START,
+        // Positron's road-shield filters compare ref_length, which most roads lack, and MapLibre warns
+        // about each. Counting a missing ref_length as too long gives the same result without warnings.
+        transformStyle: (_, style) =>
+          JSON.parse(JSON.stringify(style).replaceAll('["get","ref_length"]', '["coalesce",["get","ref_length"],99]')),
+      });
+    } catch {
+      setFailed(true); // no WebGL 2
+      return;
+    }
+    m.setPadding(padding); // so the starting center sits right of the sidebar
+    m.addControl(new NavigationControl({ showCompass: false }));
+    m.addControl(new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }));
+
+    m.setMissingStyleImageResolver(async (id) => {
+      const place = id.startsWith('photo-') && getPlace(id.slice('photo-'.length));
+      if (!place) return;
+      const data = await loadRoundImage(place.photo, 40, 2);
+      if (!m.hasImage(id)) m.addImage(id, data, { pixelRatio: 2 });
+    });
+
+    // After load, MapLibre logs errors itself; a tile that fails then doesn't break the map.
+    const onError = () => setFailed(true);
+    m.on('error', onError);
+    m.once('load', () => {
+      m.off('error', onError);
+      const firstLabel = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+      m.addSource('route', { type: 'geojson', data: EMPTY });
+      m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: ROUND, paint: { 'line-color': '#fff', 'line-width': 7 } }, firstLabel);
+      m.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: ROUND, paint: { 'line-color': BLUE, 'line-width': 4 } }, firstLabel);
+
+      m.addSource('places', { type: 'geojson', data: EMPTY });
+      m.addLayer({
+        id: 'place-dots',
+        type: 'circle',
+        source: 'places',
+        paint: { 'circle-radius': 5, 'circle-color': BLUE, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
+      });
+      m.addLayer({
+        id: 'place-photos',
+        type: 'symbol',
+        source: 'places',
+        layout: {
+          ...PHOTO_LAYOUT,
+          'icon-allow-overlap': false,
+          'text-allow-overlap': false,
+          'text-size': ['step', ['zoom'], 0, 15, 12], // labels from zoom 15; size 0 takes no room
+        },
+        paint: LABEL_PAINT,
+      });
+      m.addLayer({
+        id: 'place-selected-ring',
+        type: 'circle',
+        source: 'places',
+        filter: ['==', ['get', 'id'], ''],
+        paint: { 'circle-radius': 31, 'circle-color': BLUE },
+      });
+      m.addLayer({
+        id: 'place-selected',
+        type: 'symbol',
+        source: 'places',
+        filter: ['==', ['get', 'id'], ''],
+        layout: {
+          ...PHOTO_LAYOUT,
+          'icon-size': 1.4,
+          'icon-allow-overlap': true,
+          'text-allow-overlap': true,
+          'text-size': 12,
+          'text-offset': [0, 2.8], // below the ring
+        },
+        paint: LABEL_PAINT,
+      });
+      setMap(m);
+    });
+
+    return () => m.remove();
+  }, []);
+
+  // Declared before the route and place effects, so that their moves, which carry the padding, win.
+  useEffect(() => {
+    map?.easeTo({ padding });
+  }, [map, padding.top, padding.right, padding.bottom, padding.left]);
+
+  useEffect(() => {
+    if (!map) return;
+    map.getSource<GeoJSONSource>('route')!.setData(
+      route.line ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.line.map(toLngLat) } } : EMPTY,
+    );
+    if (route.line) map.fitBounds(boundsOf(route.line), { padding, absolutePadding: true });
+    else map.easeTo({ ...START, padding });
+  }, [map, route]);
+
+  useEffect(() => {
+    if (!map) return;
+    map.getSource<GeoJSONSource>('places')!.setData({
+      type: 'FeatureCollection',
+      features: route.placeIds.map((id) => ({
+        type: 'Feature',
+        properties: { id, label: t(placeLabelKey(id)), icon: `photo-${id}` },
+        geometry: { type: 'Point', coordinates: toLngLat(getPlace(id)!.position) },
+      })),
+    });
+  }, [map, route, t]);
+
+  useEffect(() => {
+    if (!map) return;
+    for (const layer of ['place-selected-ring', 'place-selected']) map.setFilter(layer, ['==', ['get', 'id'], placeId ?? '']);
+    const place = placeId && getPlace(placeId);
+    if (place) map.flyTo({ center: toLngLat(place.position), zoom: Math.max(map.getZoom(), 15), padding });
+  }, [map, placeId]);
+
+  // MapLibre names its canvas, the focusable map region, "Map" in English.
+  useEffect(() => map?.getCanvas().setAttribute('aria-label', t('map_label')), [map, t]);
+
+  useEffect(() => {
+    if (!map) return;
+    // Nearest first, so a dot under a neighbour's photo or label still picks its own place.
+    const placeAt = (p: Point): string | undefined => {
+      const ids: string[] = map
+        .queryRenderedFeatures([[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]], { layers: PLACE_LAYERS })
+        .map((f) => f.properties.id);
+      const distance = (id: string) => map.project(toLngLat(getPlace(id)!.position)).dist(p);
+      return ids.sort((a, b) => distance(a) - distance(b))[0];
+    };
+    const onClick = (e: MapMouseEvent) => {
+      const id = placeAt(e.point);
+      if (id) onSelectPlace(id);
+    };
+    const onMove = (e: MapMouseEvent) => {
+      map.getCanvas().style.cursor = placeAt(e.point) ? 'pointer' : '';
+    };
+    map.on('click', onClick);
+    map.on('mousemove', onMove);
+    return () => {
+      map.off('click', onClick);
+      map.off('mousemove', onMove);
+    };
+  }, [map, onSelectPlace]);
+
+  // Once the map loads, an earlier error (such as one failed tile) didn't stop it.
+  const showError = failed && !map;
+  const { top, right, bottom, left } = padding;
+  return (
+    <div className="MapView">
+      <div className="MapView__map" ref={containerRef} aria-label={t('map_label')} hidden={showError} />
+      {showError && (
+        <p className="MapView__error" style={{ padding: `${top}px ${right}px ${bottom}px ${left}px` }}>
+          {t('map_error')}
+        </p>
+      )}
+    </div>
+  );
+}
