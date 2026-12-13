@@ -8,6 +8,7 @@ For the original history, see [axelg12/akranes](https://github.com/axelg12/akran
 ## Scripts
 
 - `npm start`: runs the development server at <http://localhost:5173>.
+- `npm test`: runs the unit tests.
 - `npm run build`: type-checks the code and builds the site into `build/`.
 - `npm run preview`: serves the `build/` folder locally.
 - `npm run deploy`: builds the site and publishes `build/` to the `gh-pages`
