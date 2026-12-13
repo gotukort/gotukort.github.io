@@ -89,8 +89,8 @@ The owner left the build approach to Claude, which chose approach 2.
   `https://tiles.openfreemap.org/styles/positron`. Its muted base lets the
   route lines and photos stand out. Changing the style is a one-line change.
 - `lucide-react` for icons.
-- `i18next`, `react-i18next`, and `i18next-browser-languagedetector`, already
-  installed.
+- `i18next` and `react-i18next`, already installed. A five-line function
+  replaces `i18next-browser-languagedetector`, which is removed.
 - Plain CSS with custom properties for colors, spacing, and radii. System
   font stack, so the site makes no font requests.
 
@@ -170,10 +170,14 @@ The map fills the screen, with a floating header and a bottom sheet.
 
 - The bottom sheet holds the same content as the desktop sidebar: route
   picker, route card, place list, and place detail.
-- The sheet has two positions: collapsed, as sketched, and expanded, to about
-  85% of the screen height. Tapping the handle or dragging it switches
-  between the two. The expanded sheet scrolls its own content.
-- Tapping a marker expands the sheet to that place's detail.
+- The sheet has three positions: collapsed, as sketched; half, at about 50%
+  of the screen height; and full, at about 85%. Dragging the handle snaps to
+  the nearest position, and tapping it switches between collapsed and half.
+  In the half and full positions, the sheet scrolls its own content.
+- Tapping a marker opens the sheet to half with that place's detail, and the
+  map centers the place in the visible area above the sheet.
+- The "change route" button opens the sheet to full with the route picker at
+  the top.
 - The map's zoom buttons are hidden on phones, because pinch zoom covers
   them.
 
@@ -211,9 +215,10 @@ The map fills the screen, with a floating header and a bottom sheet.
 
 ### Language
 
-- Detection order: the saved choice, then the browser language, then
-  Icelandic. Supported languages: `is` and `en`. Missing English strings fall
-  back to Icelandic.
+- Choosing the language: a saved choice wins. Otherwise, the site uses
+  Icelandic if any of the browser's languages is Icelandic, and English if
+  not, so that visitors from abroad get English. With no browser languages,
+  it uses Icelandic. Missing English strings fall back to Icelandic.
 - The IS and EN switch saves the choice and updates the `lang` attribute on
   the `<html>` element.
 - Only 24 of the 147 strings have English text. For every string without
@@ -265,6 +270,24 @@ visit only, and the site remembers the dismissal in `localStorage`.
 Update `index.html` and `public/manifest.json`: a real description in
 Icelandic, `theme-color` set to Akranes blue, and the app name "Götukort
 Akranes" in the manifest.
+
+### Security and robustness
+
+- A Content Security Policy in a `<meta>` tag, because GitHub Pages can't set
+  headers. It allows scripts, styles, and fonts from the site itself, map
+  data from `https://tiles.openfreemap.org`, and the `blob:` workers
+  MapLibre needs, and blocks everything else.
+- External links open with `rel="noopener noreferrer"`.
+- The `#place` value is checked against the known place IDs, and anything
+  else is ignored.
+- Reading or writing `localStorage` never breaks the site, because some
+  browsers throw in private mode. The choice just isn't remembered.
+- If the map can't load, for example without WebGL or without a network
+  connection, the map area shows a short message and the panel still works.
+- The Google Maps API key leaves the code. It's still in the Git history, so
+  the owner must delete or restrict it in Google Cloud.
+- `npm audit` reports no vulnerabilities, and the console shows no errors or
+  debug output.
 
 ### Accessibility
 
