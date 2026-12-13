@@ -9,7 +9,6 @@
     "classnames": "^2.2.6",
     "clipboard": "^2.0.6",
     "i18next": "^27.2.12",
-    "i18next-browser-languagedetector": "^8.3.1",
     "react": "^16.13.1",
     "react-dom": "^16.13.1",
     "react-ga": "^3.1.2",
@@ -18,7 +17,7 @@
   "scripts": {
     "start": "vite",
     "test": "vitest run",
-    "build": "tsc && vite build",
+    "build": "tsc && node scripts/check-i18n.mjs && vite build",
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build"

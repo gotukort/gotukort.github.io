@@ -1,5 +1,7 @@
 import i18n from 'i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
+import { initReactI18next } from 'react-i18next';
+import { detectLanguage, type Lang } from './lib/language';
+import { readStorage, writeStorage } from './lib/storage';
 
 import translationEN from './translations/en.json';
 import translationIS from './translations/is.json';
@@ -11,13 +13,8 @@ import beachWalks from './translations/beachwalks.json';
 import running from './translations/running.json';
 import bike from './translations/bike.json';
 
-// the translations
-import { initReactI18next } from 'react-i18next';
-
 const resources = {
-  en: {
-    translation: translationEN,
-  },
+  en: { translation: translationEN },
   is: {
     translation: {
       ...translationIS,
@@ -32,24 +29,22 @@ const resources = {
   },
 };
 
-i18n
-  // load translation using http -> see /public/locales
-  // learn more: https://github.com/i18next/i18next-http-backend
-  // .use(Backend)
-  // detect user language
-  // learn more: https://github.com/i18next/i18next-browser-languageDetector
-  .use(LanguageDetector)
-  // pass the i18n instance to react-i18next.
-  .use(initReactI18next)
-  // init i18next
-  // for all options read: https://www.i18next.com/overview/configuration-options
-  .init({
-    lng: 'is',
-    debug: true,
-    resources,
-    interpolation: {
-      escapeValue: false, // not needed for react as it escapes by default
-    },
-  });
+i18n.on('languageChanged', (lng) => {
+  document.documentElement.lang = lng;
+});
+
+i18n.use(initReactI18next).init({
+  lng: detectLanguage(readStorage('lang'), navigator.languages ?? []),
+  supportedLngs: ['is', 'en'],
+  fallbackLng: 'is',
+  debug: false,
+  resources,
+  interpolation: { escapeValue: false },
+});
+
+export function setLanguage(lang: Lang): void {
+  void i18n.changeLanguage(lang);
+  writeStorage('lang', lang);
+}
 
 export default i18n;
