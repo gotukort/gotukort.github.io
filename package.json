@@ -17,6 +17,7 @@
   },
   "scripts": {
     "start": "vite",
+    "test": "vitest run",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "predeploy": "npm run build",
@@ -30,6 +31,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "gh-pages": "^6.3.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
