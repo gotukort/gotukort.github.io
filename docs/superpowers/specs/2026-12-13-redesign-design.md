@@ -183,7 +183,8 @@ The map fills the screen, with a floating header and a bottom sheet.
 
 ### Map
 
-- Initial view: center `64.3152673, -22.0618914` at zoom 13, as today.
+- Initial view: center `64.3152673, -22.0618914` at zoom 12, which shows the
+  same area as today's Google Maps zoom 13 (MapLibre uses 512 px tiles).
 - Selecting a route fits the map to the route line, leaving room for the
   sidebar or the collapsed sheet. Selecting Staðir returns to the starting
   view, as the current site does. Fitting to all places zooms too far out,

@@ -22,7 +22,8 @@ import './MapView.css';
 setWorkerUrl(workerUrl);
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
-const START = { center: toLngLat({ lat: 64.3152673, lng: -22.0618914 }), zoom: 13 };
+// MapLibre's zoom 12 shows the same area as the old site's Google Maps zoom 13 (512 px tiles, not 256).
+const START = { center: toLngLat({ lat: 64.3152673, lng: -22.0618914 }), zoom: 12 };
 const BLUE = '#005a9c';
 const PLACE_LAYERS = ['place-dots', 'place-photos', 'place-selected'];
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
