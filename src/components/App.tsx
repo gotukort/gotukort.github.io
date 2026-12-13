@@ -35,7 +35,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => setSelection(selectionFromHash());
+    // A known place opens; an emptied hash closes the place; anything else is ignored.
+    const onHashChange = () => {
+      const id = readPlaceHash(location.hash);
+      if (id) setSelection({ routeId: routeForPlace(id)!, placeId: id });
+      else if (!location.hash) selectPlace(undefined);
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) selectPlace(undefined);
     };

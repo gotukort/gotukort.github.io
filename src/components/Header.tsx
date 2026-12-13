@@ -4,11 +4,7 @@ import type { Lang } from '../lib/language';
 import logo from '../assets/logo.svg';
 import './Header.css';
 
-// Language names in their own language, so they aren't translated.
-const LANGUAGES: [Lang, string][] = [
-  ['is', 'Íslenska'],
-  ['en', 'English'],
-];
+const LANGUAGES: Lang[] = ['is', 'en'];
 
 export default function Header() {
   const { t, i18n } = useTranslation();
@@ -17,13 +13,12 @@ export default function Header() {
       <img className="Header__logo" src={logo} alt="Akranes" width={27} height={36} />
       <h1 className="Header__title">{t('title')}</h1>
       <div className="Header__lang" role="group" aria-label={t('language')}>
-        {LANGUAGES.map(([lang, name]) => (
+        {LANGUAGES.map((lang) => (
           <button
             key={lang}
             type="button"
             className="Header__langButton"
             lang={lang}
-            title={name}
             aria-pressed={i18n.resolvedLanguage === lang}
             onClick={() => setLanguage(lang)}
           >
