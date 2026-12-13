@@ -45,3 +45,14 @@
   background: var(--color-brand);
   color: #fff;
 }
+
+/* On phones the header floats over the map, under the status bar. */
+@media (width < 900px) {
+  .Header {
+    padding-top: calc(var(--space-3) + env(safe-area-inset-top));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    border-bottom: 0;
+    box-shadow: var(--shadow-md);
+  }
+}

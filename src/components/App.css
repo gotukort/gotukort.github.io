@@ -1,4 +1,5 @@
 .App {
+  --safe-bottom: env(safe-area-inset-bottom); /* App.tsx reads it */
   position: relative;
   height: 100%;
 }
@@ -29,4 +30,53 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Phone layout: the header floats over the map, and BottomSheet holds the panel. */
+.App__header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.App__summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.App__summaryText {
+  flex: 1;
+  min-width: 0;
+}
+
+.App__summaryTitle {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.App__summaryCount {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+/* The header covers the map's top edge and the sheet its bottom edge: put the locate button under
+   the header, and the attribution under the locate button. */
+@media (width < 900px) {
+  .maplibregl-ctrl-top-right {
+    top: var(--header-height);
+  }
+
+  .maplibregl-ctrl-bottom-right {
+    top: calc(var(--header-height) + 49px);
+    bottom: auto;
+  }
 }

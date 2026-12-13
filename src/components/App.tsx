@@ -1,49 +1,46 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getRoute, routeForPlace, type RouteId } from '../data/routes';
-import { readPlaceHash, writePlaceHash } from '../lib/hash';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getRoute, type RouteId } from '../data/routes';
+import { writePlaceHash } from '../lib/hash';
+import { selectionFromHash, withPlace, type Selection } from '../lib/selection';
+import { useMediaQuery } from '../lib/useMediaQuery';
+import BottomSheet, { sheetHeight, type SheetPosition } from './BottomSheet';
 import Header from './Header';
 import MapView from './MapView';
 import Panel from './Panel';
 import WelcomeCard from './WelcomeCard';
 import './App.css';
 
-interface Selection {
-  routeId: RouteId;
-  placeId?: string;
-}
-
 // The 380 px sidebar covers the map's left edge; keep the camera clear of it.
 const DESKTOP_PADDING = { top: 48, right: 48, bottom: 48, left: 380 + 48 };
 
-// A place in the hash opens on the first route (Staðir first) that has it; anything else opens Staðir.
-function selectionFromHash(): Selection {
-  const placeId = readPlaceHash(location.hash);
-  const routeId = placeId && routeForPlace(placeId);
-  return routeId ? { routeId, placeId } : { routeId: 'all' };
-}
-
 export default function App() {
-  const [{ routeId, placeId }, setSelection] = useState(selectionFromHash);
+  const { t } = useTranslation();
+  const isDesktop = useMediaQuery('(min-width: 900px)');
+  const [{ routeId, placeId }, setSelection] = useState<Selection>(() => selectionFromHash(location.hash) ?? { routeId: 'all' });
+  const [sheet, setSheet] = useState<SheetPosition>(placeId ? 'half' : 'collapsed');
   const route = getRoute(routeId)!;
 
-  const selectRoute = useCallback((id: RouteId) => setSelection({ routeId: id }), []);
+  // Each callback sets the selection and the sheet in one render, so the map gets the new padding
+  // with the move: a padding change on its own would interrupt the move.
+  const selectRoute = useCallback((id: RouteId) => {
+    setSelection({ routeId: id });
+    setSheet('collapsed');
+  }, []);
 
-  // Keeps the invariant: a selected place is always on the current route.
   const selectPlace = useCallback((id: string | undefined) => {
-    setSelection((s) => {
-      if (!id) return s.placeId ? { routeId: s.routeId } : s;
-      if (getRoute(s.routeId)!.placeIds.includes(id)) return { routeId: s.routeId, placeId: id };
-      const routeId = routeForPlace(id);
-      return routeId ? { routeId, placeId: id } : s;
-    });
+    setSelection((s) => withPlace(s, id));
+    if (id) setSheet('half');
   }, []);
 
   useEffect(() => {
     // A known place opens; an emptied hash closes the place; anything else is ignored.
     const onHashChange = () => {
-      const id = readPlaceHash(location.hash);
-      if (id) setSelection({ routeId: routeForPlace(id)!, placeId: id });
-      else if (!location.hash) selectPlace(undefined);
+      const selection = selectionFromHash(location.hash);
+      if (selection) {
+        setSelection(selection);
+        setSheet('half');
+      } else if (!location.hash) selectPlace(undefined);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) selectPlace(undefined);
@@ -58,17 +55,75 @@ export default function App() {
 
   useEffect(() => writePlaceHash(placeId), [placeId]);
 
+  // Phone sizes in px, read on resize, so the padding below follows the sheet without measuring it.
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = useState({ height: innerHeight, header: 0, safeBottom: 0 });
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return; // desktop
+    const measure = () =>
+      setSizes({
+        height: innerHeight,
+        header: header.offsetHeight,
+        safeBottom: parseFloat(getComputedStyle(header).getPropertyValue('--safe-bottom')) || 0,
+      });
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [isDesktop]);
+
+  // A full sheet covers the map, so the map keeps the half sheet's padding.
+  const phonePadding = {
+    top: sizes.header + 16,
+    right: 24,
+    bottom: sheetHeight(sheet === 'full' ? 'half' : sheet, sizes.height, sizes.safeBottom) + 16,
+    left: 24,
+  };
+
+  const panel = <Panel route={route} placeId={placeId} onSelectRoute={selectRoute} onSelectPlace={selectPlace} />;
   return (
-    <div className="App">
+    <div className="App" style={{ '--header-height': `${sizes.header}px` } as CSSProperties}>
       <div className="App__map">
-        <MapView route={route} placeId={placeId} onSelectPlace={selectPlace} padding={DESKTOP_PADDING} />
+        <MapView route={route} placeId={placeId} onSelectPlace={selectPlace} padding={isDesktop ? DESKTOP_PADDING : phonePadding} />
       </div>
-      <aside className="App__sidebar">
-        <Header />
-        <div className="App__panel">
-          <Panel route={route} placeId={placeId} onSelectRoute={selectRoute} onSelectPlace={selectPlace} />
-        </div>
-      </aside>
+      {isDesktop ? (
+        <aside className="App__sidebar">
+          <Header />
+          <div className="App__panel">{panel}</div>
+        </aside>
+      ) : (
+        <>
+          <div className="App__header" ref={headerRef}>
+            <Header />
+          </div>
+          <BottomSheet
+            position={sheet}
+            onPositionChange={setSheet}
+            summary={
+              <div className="App__summary">
+                <div className="App__summaryText">
+                  <p className="App__summaryTitle">{t(route.titleKey)}</p>
+                  {route.placeIds.length > 0 && (
+                    <p className="App__summaryCount">{t('places_count', { count: route.placeIds.length })}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="Button"
+                  onClick={() => {
+                    selectPlace(undefined);
+                    setSheet('full');
+                  }}
+                >
+                  {t('change_route')}
+                </button>
+              </div>
+            }
+          >
+            {panel}
+          </BottomSheet>
+        </>
+      )}
       <WelcomeCard />
     </div>
   );
