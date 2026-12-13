@@ -24,7 +24,7 @@ export default function WelcomeCard() {
       </h2>
       <p className="WelcomeCard__text">{t('intoscreen_0')}</p>
       <form method="dialog">
-        <button className="Button Button--primary WelcomeCard__button" autoFocus>
+        <button className="Button Button--primary WelcomeCard__button">
           {t('get_started')}
         </button>
       </form>

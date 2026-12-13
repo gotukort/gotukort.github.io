@@ -15,7 +15,7 @@ export default function RoutePicker({ route, onSelectRoute }: Props) {
   const category = CATEGORIES.find((c) => c.id === route.category)!;
   return (
     <section className="RoutePicker">
-      <h2 className="RoutePicker__heading">{t('choose_route')}</h2>
+      <h2 className="SectionHeading">{t('choose_route')}</h2>
       <div className="RoutePicker__chips">
         {CATEGORIES.map((c) => {
           const Icon = ICONS[c.id];
@@ -36,8 +36,8 @@ export default function RoutePicker({ route, onSelectRoute }: Props) {
       </div>
       {category.routeIds.length > 1 && (
         <>
-          <h3 className="RoutePicker__category">{t(category.titleKey)}</h3>
-          <ul className="RoutePicker__routes">
+          <h3 className="RoutePicker__category SectionHeading">{t(category.titleKey)}</h3>
+          <ul className="CardList">
             {category.routeIds.map((id) => (
               <li key={id}>
                 <button

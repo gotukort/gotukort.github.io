@@ -76,15 +76,13 @@ const route = (id: RouteId, category: CategoryId, img: string, line: LatLng[] | 
   placeIds,
 });
 
-export const ROUTES: Route[] = [
-  route('all', 'places', 'akranes', null, STADIR),
-  ...CATEGORIES.slice(1).flatMap((c) =>
-    c.routeIds.map((id) => {
-      const [img, line, tag] = DEFS[id as Exclude<RouteId, 'all'>];
-      return route(id, c.id, img, line, tag ? withTag(tag) : []);
-    }),
-  ),
-];
+export const ROUTES: Route[] = CATEGORIES.flatMap((c) =>
+  c.routeIds.map((id) => {
+    if (id === 'all') return route(id, c.id, 'akranes', null, STADIR);
+    const [img, line, tag] = DEFS[id];
+    return route(id, c.id, img, line, tag ? withTag(tag) : []);
+  }),
+);
 
 export const getRoute = (id: string): Route | undefined => ROUTES.find((r) => r.id === id);
 

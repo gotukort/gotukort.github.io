@@ -9,6 +9,9 @@
   --color-text-muted: #556170;
   --color-border: #e1e5ea;
   --color-map: #e9edf1;
+  --color-icon: #8a96a3;
+  --color-border-strong: #c9d1da;
+  --color-brand-border: #b9d1e6;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -108,7 +111,7 @@ a {
 
 .Button:hover {
   background: var(--color-surface-hover);
-  border-color: #c9d1da;
+  border-color: var(--color-border-strong);
 }
 
 .Button--primary {
@@ -120,4 +123,25 @@ a {
 .Button--primary:hover {
   background: var(--color-brand-hover);
   border-color: var(--color-brand-hover);
+}
+
+/* Shared panel list styles */
+.SectionHeading {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.CardList {
+  margin-top: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.CardList li + li {
+  border-top: 1px solid var(--color-border);
 }

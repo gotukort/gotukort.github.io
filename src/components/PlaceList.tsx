@@ -14,10 +14,10 @@ export default function PlaceList({ route, onSelectPlace }: Props) {
   if (route.placeIds.length === 0) return null;
   return (
     <section className="PlaceList">
-      <h3 className="PlaceList__heading">
+      <h3 className="SectionHeading">
         {t('places_on_route')} ({route.placeIds.length})
       </h3>
-      <ul className="PlaceList__items">
+      <ul className="CardList">
         {route.placeIds.map((id) => (
           <li key={id}>
             <button type="button" className="PlaceList__item" data-place-id={id} onClick={() => onSelectPlace(id)}>

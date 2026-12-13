@@ -23,6 +23,7 @@ export const PLACES: Place[] = raw.map((r) => ({
 export const getPlace = (id: string): Place | undefined => PLACES.find((p) => p.id === id);
 
 export const placeTitleKey = (id: string) => `${id}_title`;
+export const placeDescKey = (id: string) => `${id}_desc`;
 
 const ALTERNATIVE_LABELS = ['thorgeir', 'bowie', 'vinaminni', 'hb'];
 

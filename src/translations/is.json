@@ -47,5 +47,6 @@
   "map_label": "Kort af Akranesi",
   "map_error": "Ekki tókst að hlaða kortinu.",
   "show_more": "Sýna meira",
-  "show_less": "Sýna minna"
+  "show_less": "Sýna minna",
+  "share_failed": "Ekki tókst að deila hlekknum."
 }
