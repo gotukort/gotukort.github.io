@@ -1,17 +1,17 @@
 import type { LatLng } from '../lib/geo';
 import { PLACES } from './places';
-import artwalk1 from '../Map/paths/artwalk1.json';
-import artwalk2 from '../Map/paths/artwalk2.json';
-import artwalk3 from '../Map/paths/artwalk3.json';
-import artwalk4 from '../Map/paths/artwalk4.json';
-import beachwalk1 from '../Map/paths/beachwalk1.json';
-import beachwalk2 from '../Map/paths/beachwalk2.json';
-import beachwalk3 from '../Map/paths/beachwalk3.json';
-import bike3k from '../Map/paths/bike3k.json';
-import bike10k from '../Map/paths/bike10k.json';
-import running1 from '../Map/paths/running1.json';
-import running2 from '../Map/paths/running2.json';
-import running3 from '../Map/paths/running3.json';
+import artwalk1 from './routes/artwalk1.json';
+import artwalk2 from './routes/artwalk2.json';
+import artwalk3 from './routes/artwalk3.json';
+import artwalk4 from './routes/artwalk4.json';
+import beachwalk1 from './routes/beachwalk1.json';
+import beachwalk2 from './routes/beachwalk2.json';
+import beachwalk3 from './routes/beachwalk3.json';
+import bike3k from './routes/bike3k.json';
+import bike10k from './routes/bike10k.json';
+import running1 from './routes/running1.json';
+import running2 from './routes/running2.json';
+import running3 from './routes/running3.json';
 
 export type CategoryId = 'places' | 'art' | 'running' | 'beach' | 'bike';
 export type RouteId =

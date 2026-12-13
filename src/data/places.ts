@@ -1,5 +1,5 @@
-import raw from '../Map/rawJson.json';
-import { getCircleImage, getLargeImage } from '../Map/imageUtils';
+import raw from './places.json';
+import { getCircleImage, getLargeImage } from './images';
 import type { LatLng } from '../lib/geo';
 
 export interface Place {

@@ -1,38 +1,11 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
-import { createMuiTheme } from '@material-ui/core/styles';
-import { ThemeProvider } from '@material-ui/styles';
-import ReactGA from 'react-ga';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import './i18n';
-import App from './App';
 import './index.css';
+import App from './components/App';
 
-const theme = createMuiTheme({
-  palette: {
-    primary: {
-      // Purple and green play nicely together.
-      main: '#005a9c',
-    },
-    secondary: {
-      // This is green.A700 as hex.
-      main: '#9a9a9a',
-    },
-  },
-});
-
-export const initGA = () => {
-  ReactGA.initialize('UA-173566706-1');
-};
-
-export const GApageView = (page = '/') => {
-  ReactGA.pageview(page);
-};
-
-ReactDOM.render(
-  <React.StrictMode>
-    <ThemeProvider theme={theme}>
-      <App />
-    </ThemeProvider>
-  </React.StrictMode>,
-  document.getElementById('root')
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
 );

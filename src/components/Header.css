@@ -1,0 +1,47 @@
+.Header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.Header__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-brand);
+}
+
+.Header__lang {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.Header__langButton {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  transition: background-color 150ms, color 150ms;
+}
+
+.Header__langButton:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.Header__langButton[aria-pressed='true'] {
+  background: var(--color-brand);
+  color: #fff;
+}
