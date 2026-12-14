@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest';
-import { PLACES, getPlace, placeLabelKey } from './places';
+import en from '../translations/en.json';
+import { PLACES, getPlace, placeDescKey, placeLabelKey, placeTitleKey } from './places';
 import { CATEGORIES, ROUTES, getRoute, routeForPlace } from './routes';
+
+// Icelandic is every translation file except en.json, as in i18n.ts and scripts/check-i18n.mjs.
+const isFiles = import.meta.glob<Record<string, string>>(['../translations/*.json', '!../translations/en.json'], {
+  eager: true,
+  import: 'default',
+});
+const LANGUAGES: Record<string, Record<string, string>> = { is: Object.assign({}, ...Object.values(isFiles)), en };
 
 test('there are 52 places with unique ids', () => {
   expect(PLACES).toHaveLength(52);
@@ -55,4 +63,12 @@ test('each route keeps its card image and line', () => {
     ['bike_two', '/large/bike2_optimized.png', 542],
   ];
   expect(ROUTES.map((r) => [r.id, r.image, r.line?.length ?? null])).toEqual(expected);
+});
+test('every translation key the data layer uses exists in both languages', () => {
+  const keys = new Set([
+    ...PLACES.flatMap((p) => [placeTitleKey(p.id), placeDescKey(p.id), placeLabelKey(p.id)]),
+    ...ROUTES.flatMap((r) => [r.titleKey, r.descKey]),
+    ...CATEGORIES.flatMap((c) => [c.labelKey, c.titleKey]),
+  ]);
+  for (const [lang, strings] of Object.entries(LANGUAGES)) for (const key of keys) expect(strings[key], `${lang} ${key}`).toBeTruthy();
 });
