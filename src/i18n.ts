@@ -34,7 +34,7 @@ i18n.on('languageChanged', (lng) => {
 });
 
 i18n.use(initReactI18next).init({
-  lng: detectLanguage(readStorage('lang'), navigator.languages ?? []),
+  lng: detectLanguage(readStorage('lang')),
   supportedLngs: ['is', 'en'],
   fallbackLng: 'is',
   debug: false,
