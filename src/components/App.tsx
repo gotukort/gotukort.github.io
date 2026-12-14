@@ -125,7 +125,13 @@ export default function App() {
         </>
       )}
       <div className="App__map">
-        <MapView route={route} placeId={placeId} onSelectPlace={selectPlace} padding={isDesktop ? DESKTOP_PADDING : phonePadding} />
+        <MapView
+          route={route}
+          placeId={placeId}
+          onSelectPlace={selectPlace}
+          padding={isDesktop ? DESKTOP_PADDING : phonePadding}
+          phone={!isDesktop}
+        />
       </div>
       <WelcomeCard />
     </div>

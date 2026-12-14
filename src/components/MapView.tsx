@@ -45,11 +45,12 @@ interface Props {
   placeId: string | undefined;
   onSelectPlace: (id: string) => void;
   padding: { top: number; right: number; bottom: number; left: number };
+  phone: boolean; // the phone layout
 }
 
 // Reduced motion needs no code here: MapLibre turns flyTo, fitBounds, and easeTo into instant moves
 // when prefers-reduced-motion matches.
-export default function MapView({ route, placeId, onSelectPlace, padding }: Props) {
+export default function MapView({ route, placeId, onSelectPlace, padding, phone }: Props) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap>(); // set once the style has loaded
@@ -154,8 +155,12 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
     map.getSource<GeoJSONSource>('route')!.setData(
       route.line ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.line.map(toLngLat) } } : EMPTY,
     );
-    // Some places sit off the line, so fit them too.
-    const points = route.line && [...route.line, ...route.placeIds.map((id) => getPlace(id)!.position)];
+    // Some places sit off the line, so fit them too. On a phone, START at zoom 12 is wider than the
+    // screen, so the Staðir view fits the town's places instead, without Akrafjall, 4 km east of town.
+    const positions = (ids: string[]) => ids.map((id) => getPlace(id)!.position);
+    const points = route.line
+      ? [...route.line, ...positions(route.placeIds)]
+      : phone && positions(route.placeIds.filter((id) => id !== 'akrafjall'));
     if (points) map.fitBounds(boundsOf(points), { padding, absolutePadding: true });
     else map.easeTo({ ...START, padding });
   }, [map, route]);
