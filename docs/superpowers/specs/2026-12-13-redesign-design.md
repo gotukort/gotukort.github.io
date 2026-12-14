@@ -217,9 +217,8 @@ The map fills the screen, with a floating header and a bottom sheet.
 ### Language
 
 - Choosing the language: a saved choice wins. Otherwise, the site uses
-  Icelandic if any of the browser's languages is Icelandic, and English if
-  not, so that visitors from abroad get English. With no browser languages,
-  it uses Icelandic. Missing English strings fall back to Icelandic.
+  Icelandic, whatever the browser's language. Missing English strings fall
+  back to Icelandic.
 - The IS and EN switch saves the choice and updates the `lang` attribute on
   the `<html>` element.
 - Only 24 of the 147 strings have English text. For every string without
