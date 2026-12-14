@@ -15,6 +15,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { getPlace, placeLabelKey } from '../data/places';
 import type { Route } from '../data/routes';
 import { boundsOf, toLngLat } from '../lib/geo';
+import { pickPlace } from '../lib/pickPlace';
 import { loadRoundImage } from '../lib/roundImage';
 import './MapView.css';
 
@@ -176,14 +177,16 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
 
   useEffect(() => {
     if (!map) return;
-    // Nearest first, so a dot under a neighbour's photo or label still picks its own place.
-    const placeAt = (p: Point): string | undefined => {
-      const ids: string[] = map
-        .queryRenderedFeatures([[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]], { layers: PLACE_LAYERS })
-        .map((f) => f.properties.id);
-      const distance = (id: string) => map.project(toLngLat(getPlace(id)!.position)).dist(p);
-      return ids.sort((a, b) => distance(a) - distance(b))[0];
-    };
+    // The box holds every hit at the point itself, and pickPlace counts those only inside what is drawn,
+    // so one query covers both the direct hit and the near miss.
+    const placeAt = (p: Point): string | undefined =>
+      pickPlace(
+        map.queryRenderedFeatures([[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]], { layers: PLACE_LAYERS }).map((f) => ({
+          id: f.properties.id,
+          layer: f.layer.id,
+          distance: map.project(toLngLat(getPlace(f.properties.id)!.position)).dist(p),
+        })),
+      );
     const onClick = (e: MapMouseEvent) => {
       const id = placeAt(e.point);
       if (id) onSelectPlace(id);
