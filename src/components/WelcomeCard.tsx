@@ -15,7 +15,8 @@ export default function WelcomeCard() {
     if (dialog && !dialog.open && readStorage(STORAGE_KEY) !== '1') dialog.showModal();
   }, []);
 
-  // close fires for the button (form method="dialog") and for Escape.
+  // close fires for the button and for Escape. The button closes the dialog itself, not with a
+  // method="dialog" form, which leaves the CSP's form-action 'none' out of it.
   return (
     <dialog className="WelcomeCard" ref={ref} aria-labelledby="welcome-title" onClose={() => writeStorage(STORAGE_KEY, '1')}>
       <img className="WelcomeCard__logo" src={logo} alt="" width={36} height={48} />
@@ -23,11 +24,9 @@ export default function WelcomeCard() {
         {t('title')}
       </h2>
       <p className="WelcomeCard__text">{t('intoscreen_0')}</p>
-      <form method="dialog">
-        <button className="Button Button--primary WelcomeCard__button">
-          {t('get_started')}
-        </button>
-      </form>
+      <button type="button" className="Button Button--primary WelcomeCard__button" onClick={() => ref.current?.close()}>
+        {t('get_started')}
+      </button>
     </dialog>
   );
 }
