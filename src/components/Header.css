@@ -46,6 +46,18 @@
   color: #fff;
 }
 
+/* One line next to the language switch on the smallest phones, in both languages: at 320 px,
+   "Akranes Street Map" takes 145 px of the 157 px left. */
+@media (width < 360px) {
+  .Header {
+    gap: var(--space-2);
+  }
+
+  .Header__title {
+    font-size: 15px;
+  }
+}
+
 /* On phones the header floats over the map, under the status bar. */
 @media (width < 900px) {
   .Header {

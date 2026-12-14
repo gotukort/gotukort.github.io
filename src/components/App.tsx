@@ -50,7 +50,9 @@ export default function App() {
 
   useEffect(() => writePlaceHash(placeId), [placeId]);
 
-  // Phone sizes in px, read on resize, so the padding below follows the sheet without measuring it.
+  // Phone sizes in px, so the padding below follows the sheet without measuring it. They're read on
+  // resize, and when the header changes height, such as when a language switch rewraps it.
+  const appRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState({ height: innerHeight, header: 0, safeBottom: 0 });
   useLayoutEffect(() => {
@@ -60,11 +62,16 @@ export default function App() {
       setSizes({
         height: innerHeight,
         header: header.offsetHeight,
-        safeBottom: parseFloat(getComputedStyle(header).getPropertyValue('--safe-bottom')) || 0,
+        safeBottom: parseFloat(getComputedStyle(appRef.current!).paddingBottom) || 0, // App.css
       });
     measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [isDesktop]);
 
   // A full sheet covers the map, so the map keeps the half sheet's padding.
@@ -76,11 +83,9 @@ export default function App() {
   };
 
   const panel = <Panel route={route} placeId={placeId} onSelectRoute={selectRoute} onSelectPlace={selectPlace} />;
+  // The map comes last, so that Tab and screen readers reach the header and the panel first.
   return (
-    <div className="App" style={{ '--header-height': `${sizes.header}px` } as CSSProperties}>
-      <div className="App__map">
-        <MapView route={route} placeId={placeId} onSelectPlace={selectPlace} padding={isDesktop ? DESKTOP_PADDING : phonePadding} />
-      </div>
+    <div className="App" ref={appRef} style={{ '--header-height': `${sizes.header}px` } as CSSProperties}>
       {isDesktop ? (
         <aside className="App__sidebar">
           <Header />
@@ -119,6 +124,9 @@ export default function App() {
           </BottomSheet>
         </>
       )}
+      <div className="App__map">
+        <MapView route={route} placeId={placeId} onSelectPlace={selectPlace} padding={isDesktop ? DESKTOP_PADDING : phonePadding} />
+      </div>
       <WelcomeCard />
     </div>
   );

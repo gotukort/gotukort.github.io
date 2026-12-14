@@ -1,14 +1,23 @@
 .App {
-  --safe-bottom: env(safe-area-inset-bottom); /* App.tsx reads it */
   position: relative;
   height: 100%;
+  /* App.tsx reads the resolved length. The children are absolutely positioned, so it moves nothing. */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* The map fills the window; the sidebar sits over its left edge. */
+/* The map fills the window; the sidebar sits over its left edge. The map comes last in the DOM, so
+   z-index 0 keeps it, and its controls, under the sidebar, the header, and the sheet. */
 .App__map {
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: var(--color-map);
+}
+
+/* Clear of the notch in landscape. */
+.App__map .maplibregl-ctrl-top-right,
+.App__map .maplibregl-ctrl-bottom-right {
+  right: env(safe-area-inset-right);
 }
 
 .App__sidebar {
@@ -69,14 +78,13 @@
 }
 
 /* The header covers the map's top edge and the sheet its bottom edge: put the locate button under
-   the header, and the attribution under the locate button. */
+   the header, and the attribution just above the collapsed sheet (sheetHeight in lib/sheet.ts). */
 @media (width < 900px) {
-  .maplibregl-ctrl-top-right {
+  .App__map .maplibregl-ctrl-top-right {
     top: var(--header-height);
   }
 
-  .maplibregl-ctrl-bottom-right {
-    top: calc(var(--header-height) + 49px);
-    bottom: auto;
+  .App__map .maplibregl-ctrl-bottom-right {
+    bottom: calc(120px + env(safe-area-inset-bottom));
   }
 }
