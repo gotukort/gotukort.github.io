@@ -1,16 +1,20 @@
+/* Two classes, so this beats .maplibregl-map's position: relative whatever the stylesheet order. */
 .MapView,
-.MapView__map {
+.MapView .MapView__map {
   position: absolute;
   inset: 0;
 }
 
+/* Over the map and its controls. */
 .MapView__error {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
   text-align: center;
   color: var(--color-text-muted);
+  background: var(--color-map);
 }
 
 /* Pinch zoom covers zooming on phones. With the compass off, the zoom buttons are the whole group,

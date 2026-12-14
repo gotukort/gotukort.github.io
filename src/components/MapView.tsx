@@ -6,6 +6,7 @@ import {
   NavigationControl,
   setWorkerUrl,
   type AddLayerObject,
+  type ErrorEvent,
   type GeoJSONSource,
   type MapMouseEvent,
   type Point,
@@ -82,8 +83,11 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
       if (!m.hasImage(id)) m.addImage(id, data, { pixelRatio: 2 });
     });
 
-    // After load, MapLibre logs errors itself; a tile that fails then doesn't break the map.
-    const onError = () => setFailed(true);
+    // Only a style failure stops the map. A failed tile or source has a sourceId and leaves the rest of
+    // the map working. After load, MapLibre logs errors itself.
+    const onError = (e: ErrorEvent & { sourceId?: string }) => {
+      if (!e.sourceId) setFailed(true);
+    };
     m.on('error', onError);
     m.once('load', () => {
       m.off('error', onError);
@@ -93,6 +97,14 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
       m.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: ROUND, paint: { 'line-color': BLUE, 'line-width': 4 } }, firstLabel);
 
       m.addSource('places', { type: 'geojson', data: EMPTY });
+      // Under the dots, so that the ring doesn't hide a neighbour's dot. The selected photo covers its middle.
+      m.addLayer({
+        id: 'place-selected-ring',
+        type: 'circle',
+        source: 'places',
+        filter: ['==', ['get', 'id'], ''],
+        paint: { 'circle-radius': 31, 'circle-color': BLUE },
+      });
       m.addLayer({
         id: 'place-dots',
         type: 'circle',
@@ -110,13 +122,6 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
           'text-size': ['step', ['zoom'], 0, 15, 12], // labels from zoom 15; size 0 takes no room
         },
         paint: LABEL_PAINT,
-      });
-      m.addLayer({
-        id: 'place-selected-ring',
-        type: 'circle',
-        source: 'places',
-        filter: ['==', ['get', 'id'], ''],
-        paint: { 'circle-radius': 31, 'circle-color': BLUE },
       });
       m.addLayer({
         id: 'place-selected',
@@ -149,7 +154,9 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
     map.getSource<GeoJSONSource>('route')!.setData(
       route.line ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.line.map(toLngLat) } } : EMPTY,
     );
-    if (route.line) map.fitBounds(boundsOf(route.line), { padding, absolutePadding: true });
+    // Some places sit off the line, so fit them too.
+    const points = route.line && [...route.line, ...route.placeIds.map((id) => getPlace(id)!.position)];
+    if (points) map.fitBounds(boundsOf(points), { padding, absolutePadding: true });
     else map.easeTo({ ...START, padding });
   }, [map, route]);
 
@@ -202,12 +209,13 @@ export default function MapView({ route, placeId, onSelectPlace, padding }: Prop
     };
   }, [map, onSelectPlace]);
 
-  // Once the map loads, an earlier error (such as one failed tile) didn't stop it.
+  // An overlay, not a hidden map: a hidden container has no size, and fitBounds then fails. Once the map
+  // loads, an earlier error didn't stop it.
   const showError = failed && !map;
   const { top, right, bottom, left } = padding;
   return (
     <div className="MapView">
-      <div className="MapView__map" ref={containerRef} aria-label={t('map_label')} hidden={showError} />
+      <div className="MapView__map" ref={containerRef} />
       {showError && (
         <p className="MapView__error" style={{ padding: `${top}px ${right}px ${bottom}px ${left}px` }}>
           {t('map_error')}
