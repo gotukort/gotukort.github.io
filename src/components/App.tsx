@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { getRoute, type RouteId } from '../data/routes';
 import { writePlaceHash } from '../lib/hash';
 import { selectionFromHash, withPlace, type Selection } from '../lib/selection';
+import { sheetHeight, type SheetPosition } from '../lib/sheet';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import BottomSheet, { sheetHeight, type SheetPosition } from './BottomSheet';
+import BottomSheet from './BottomSheet';
 import Header from './Header';
 import MapView from './MapView';
 import Panel from './Panel';
@@ -22,10 +23,11 @@ export default function App() {
   const route = getRoute(routeId)!;
 
   // Each callback sets the selection and the sheet in one render, so the map gets the new padding
-  // with the move: a padding change on its own would interrupt the move.
-  const selectRoute = useCallback((id: RouteId) => {
+  // with the move: a padding change on its own would interrupt the move. A chip for a category with
+  // several routes keeps the sheet open, so that its route list stays in view.
+  const selectRoute = useCallback((id: RouteId, keepOpen = false) => {
     setSelection({ routeId: id });
-    setSheet('collapsed');
+    if (!keepOpen) setSheet('collapsed');
   }, []);
 
   const selectPlace = useCallback((id: string | undefined) => {
@@ -42,15 +44,8 @@ export default function App() {
         setSheet('half');
       } else if (!location.hash) selectPlace(undefined);
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) selectPlace(undefined);
-    };
     window.addEventListener('hashchange', onHashChange);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('hashchange', onHashChange);
-      window.removeEventListener('keydown', onKeyDown);
-    };
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, [selectPlace]);
 
   useEffect(() => writePlaceHash(placeId), [placeId]);

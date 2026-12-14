@@ -7,7 +7,7 @@ const ICONS: Record<CategoryId, LucideIcon> = { places: MapPin, art: Palette, ru
 
 interface Props {
   route: Route;
-  onSelectRoute: (id: RouteId) => void;
+  onSelectRoute: (id: RouteId, keepOpen?: boolean) => void; // keepOpen: the route list should stay in view
 }
 
 export default function RoutePicker({ route, onSelectRoute }: Props) {
@@ -26,7 +26,7 @@ export default function RoutePicker({ route, onSelectRoute }: Props) {
               type="button"
               className="RoutePicker__chip"
               aria-pressed={selected}
-              onClick={() => !selected && onSelectRoute(c.routeIds[0])}
+              onClick={() => !selected && onSelectRoute(c.routeIds[0], c.routeIds.length > 1)}
             >
               <Icon size={16} aria-hidden="true" />
               {t(c.labelKey)}

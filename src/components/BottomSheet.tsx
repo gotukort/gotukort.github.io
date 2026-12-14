@@ -1,16 +1,7 @@
-import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { nearestPosition, sheetHeight, type SheetPosition } from '../lib/sheet';
 import './BottomSheet.css';
-
-export type SheetPosition = 'collapsed' | 'half' | 'full';
-
-const POSITIONS: SheetPosition[] = ['collapsed', 'half', 'full'];
-
-// The visible height in px. BottomSheet.css sets the same heights.
-export function sheetHeight(position: SheetPosition, viewportHeight: number, safeBottom: number): number {
-  if (position === 'collapsed') return 120 + safeBottom;
-  return viewportHeight * (position === 'half' ? 0.5 : 0.85);
-}
 
 interface Props {
   position: SheetPosition;
@@ -18,6 +9,9 @@ interface Props {
   summary: ReactNode; // shown in the collapsed sheet
   children: ReactNode;
 }
+
+// The summary's own buttons, such as "change route", keep their taps.
+const onSummaryButton = (e: MouseEvent) => (e.target as Element).closest('.BottomSheet__summary button') !== null;
 
 export default function BottomSheet({ position, onPositionChange, summary, children }: Props) {
   const { t } = useTranslation();
@@ -33,15 +27,15 @@ export default function BottomSheet({ position, onPositionChange, summary, child
     lastPosition.current = position;
   }, [position]);
 
-  function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
-    if (e.button !== 0) return;
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 || onSummaryButton(e)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     // The current offset, mid-transition too.
     drag.current = { y: e.clientY, offset: new DOMMatrix(getComputedStyle(sheetRef.current!).transform).m42 };
     dragged.current = false;
   }
 
-  function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
     const dy = e.clientY - drag.current.y;
     if (!dragged.current && Math.abs(dy) < 8) return; // still a tap
@@ -53,7 +47,7 @@ export default function BottomSheet({ position, onPositionChange, summary, child
   }
 
   // A drag snaps to the nearest position.
-  function onPointerEnd(e: PointerEvent<HTMLButtonElement>) {
+  function onPointerEnd(e: PointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
     drag.current = undefined;
     if (!dragged.current) return; // a tap: onClick handles it
@@ -61,33 +55,39 @@ export default function BottomSheet({ position, onPositionChange, summary, child
     const sheet = sheetRef.current!;
     const visible = innerHeight - sheet.getBoundingClientRect().top;
     sheet.style.transition = sheet.style.transform = '';
-    const distance = (p: SheetPosition) => Math.abs(sheetHeight(p, innerHeight, 0) - visible);
-    onPositionChange(POSITIONS.reduce((a, b) => (distance(b) < distance(a) ? b : a)));
+    onPositionChange(nearestPosition(visible, innerHeight));
   }
 
-  function onClick() {
-    if (dragged.current) {
-      dragged.current = false;
-      return;
-    }
-    onPositionChange(position === 'collapsed' ? 'half' : 'collapsed');
+  // A tap anywhere on the grip, or the handle button from the keyboard. A drag that started on the
+  // summary unmounts it, and then no click follows the drag; so a keyboard click (detail 0) is always a tap.
+  function onClick(e: MouseEvent<HTMLDivElement>) {
+    if (onSummaryButton(e)) return;
+    const endsDrag = dragged.current && e.detail !== 0;
+    dragged.current = false;
+    if (!endsDrag) onPositionChange(position === 'collapsed' ? 'half' : 'collapsed');
   }
 
   const collapsed = position === 'collapsed';
   return (
     <div className="BottomSheet" ref={sheetRef} data-position={position}>
-      <button
-        type="button"
-        className="BottomSheet__handle"
-        aria-expanded={!collapsed}
-        aria-label={t(collapsed ? 'show_more' : 'show_less')}
+      {/* The grip takes drags and taps on the handle and the summary. The handle button is its keyboard
+          and screen-reader way in; its click bubbles up to the grip. */}
+      <div
+        className="BottomSheet__grip"
         onClick={onClick}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-      />
-      {collapsed && <div className="BottomSheet__summary">{summary}</div>}
+      >
+        <button
+          type="button"
+          className="BottomSheet__handle"
+          aria-expanded={!collapsed}
+          aria-label={t(collapsed ? 'show_more' : 'show_less')}
+        />
+        {collapsed && <div className="BottomSheet__summary">{summary}</div>}
+      </div>
       <div className="BottomSheet__content" ref={contentRef} inert={collapsed}>
         {children}
       </div>
