@@ -1,0 +1,90 @@
+.App {
+  position: relative;
+  height: 100%;
+  /* App.tsx reads the resolved length. The children are absolutely positioned, so it moves nothing. */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* The map fills the window; the sidebar sits over its left edge. The map comes last in the DOM, so
+   z-index 0 keeps it, and its controls, under the sidebar, the header, and the sheet. */
+.App__map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--color-map);
+}
+
+/* Clear of the notch in landscape. */
+.App__map .maplibregl-ctrl-top-right,
+.App__map .maplibregl-ctrl-bottom-right {
+  right: env(safe-area-inset-right);
+}
+
+.App__sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 100%);
+  background: var(--color-bg);
+  border-right: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+}
+
+.App__panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Phone layout: the header floats over the map, and BottomSheet holds the panel. */
+.App__header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.App__summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.App__summaryText {
+  flex: 1;
+  min-width: 0;
+}
+
+.App__summaryTitle {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.App__summaryCount {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+/* The header covers the map's top edge and the sheet its bottom edge: put the locate button under
+   the header, and the attribution just above the collapsed sheet (sheetHeight in lib/sheet.ts). */
+@media (width < 900px) {
+  .App__map .maplibregl-ctrl-top-right {
+    top: var(--header-height);
+  }
+
+  .App__map .maplibregl-ctrl-bottom-right {
+    bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+}

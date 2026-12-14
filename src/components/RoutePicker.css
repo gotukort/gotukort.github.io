@@ -1,0 +1,78 @@
+.RoutePicker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.RoutePicker__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.RoutePicker__chip:hover {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-border);
+}
+
+.RoutePicker__chip[aria-pressed='true'] {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: #fff;
+  cursor: default;
+}
+
+.RoutePicker__category {
+  margin-top: var(--space-5);
+}
+
+.RoutePicker__route {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.35;
+  transition: background-color 150ms;
+}
+
+/* Radio-style dot */
+.RoutePicker__route::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-icon);
+  border-radius: 50%;
+}
+
+.RoutePicker__route:hover {
+  background: var(--color-surface-hover);
+}
+
+.RoutePicker__route:focus-visible {
+  outline-offset: -3px;
+}
+
+.RoutePicker__route[aria-current='true'] {
+  font-weight: 600;
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.RoutePicker__route[aria-current='true']::before {
+  border-color: var(--color-brand);
+  background: radial-gradient(var(--color-brand) 0 4px, transparent 4.5px);
+}

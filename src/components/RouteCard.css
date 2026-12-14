@@ -1,0 +1,30 @@
+.RouteCard {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.RouteCard__image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--color-map);
+}
+
+.RouteCard__body {
+  padding: var(--space-4);
+}
+
+.RouteCard__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.RouteCard__desc {
+  margin-top: var(--space-2);
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
